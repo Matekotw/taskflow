@@ -1,5 +1,7 @@
 # TaskFlow
 
+[![CI](https://github.com/Matekotw/taskflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Matekotw/taskflow/actions/workflows/ci.yml)
+
 REST API for managing projects and tasks in small teams. Users register, log in with JWT, create projects, invite members and track tasks with status, priority, due date and assignee.
 
 Built as a portfolio project to practice a clean, layered Spring Boot backend.
