@@ -1,10 +1,17 @@
 # TaskFlow
 
 [![CI](https://github.com/Matekotw/taskflow/actions/workflows/ci.yml/badge.svg)](https://github.com/Matekotw/taskflow/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot 4](https://img.shields.io/badge/Spring%20Boot-4.2-6DB33F)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-336791)
+![Docker](https://img.shields.io/badge/Docker-ready-2496ED)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
 REST API for managing projects and tasks in small teams. Users register, log in with JWT, create projects, invite members and track tasks with status, priority, due date and assignee.
 
 Built as a portfolio project to practice a clean, layered Spring Boot backend.
+
+![Swagger UI of the TaskFlow API](docs/swagger-ui.jpg)
 
 ## Features
 
@@ -22,7 +29,40 @@ Built as a portfolio project to practice a clean, layered Spring Boot backend.
 
 ## Tech stack
 
-Java 21 · Spring Boot 4 · Spring Web · Spring Data JPA (Hibernate) · Spring Security (OAuth2 Resource Server, JWT) · PostgreSQL 17 · Flyway · Bean Validation · springdoc-openapi · JUnit 5 · Mockito · Maven · Docker
+Java 21 · Spring Boot 4 · Spring Web · Spring Data JPA (Hibernate) · Spring Security (OAuth2 Resource Server, JWT) · PostgreSQL 17 · Flyway · Bean Validation · springdoc-openapi · JUnit 5 · Mockito · Maven · Docker · GitHub Actions
+
+## Architecture
+
+```
+HTTP request
+   │
+   ▼
+Spring Security filter ── validates the JWT, rejects missing or invalid tokens (401)
+   │
+   ▼
+Controller ── maps the URL, validates the request body, returns DTOs
+   │
+   ▼
+Service ── business rules, permission checks (member / owner), transactions
+   │
+   ▼
+Repository ── Spring Data JPA queries
+   │
+   ▼
+PostgreSQL ── schema managed by Flyway migrations
+```
+
+Errors thrown anywhere in this chain are turned into one consistent JSON format by a global exception handler.
+
+## Key design decisions
+
+- **DTOs instead of entities in responses**: the API never exposes JPA entities, so internal fields (like password hashes) cannot leak and the database model can change without breaking clients.
+- **Stateless JWT authentication**: the server keeps no sessions; the user id is read from the signed token on every request.
+- **Access checks in one place**: `ProjectAccessService` decides who is a member and who is the owner, so every service applies the same rules.
+- **`open-in-view` disabled**: all database work happens inside service transactions, which makes queries predictable.
+- **No N+1 queries**: lists that need related data use `join fetch` to load it in a single query.
+- **Database cascades**: deleting a project removes its tasks and memberships in PostgreSQL (`ON DELETE CASCADE`) instead of in Java code.
+- **Secrets outside the repository**: passwords and the JWT key come from environment variables or a local `.env` file.
 
 ## Running with Docker
 
@@ -148,3 +188,11 @@ src/main/resources/db/migration   Flyway SQL migrations
 - Integration tests with a real PostgreSQL database using Testcontainers
 - Pagination and filtering of tasks
 - Refresh tokens
+
+## Author
+
+**Mateusz Kotwicki** · [GitHub](https://github.com/Matekotw) · [LinkedIn](https://www.linkedin.com/in/mateuszkotwicki/)
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
